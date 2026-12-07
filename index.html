@@ -1,1 +1,75 @@
 
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#07111f">
+  <meta name="description" content="מעקב אישי אחר שעות עבודה">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./styles.css">
+  <title>WorkTrack</title>
+</head>
+<body>
+  <main class="app">
+    <header class="app-header">
+      <div>
+        <p class="eyebrow">מעקב שעות עבודה</p>
+        <h1>WorkTrack</h1>
+      </div>
+      <span class="personal-tag">● אישי</span>
+    </header>
+
+    <section class="timer-card">
+      <p class="section-label">זמן עבודה נוכחי</p>
+      <div class="timer-display" id="timer">00:00:00</div>
+      <p class="timer-status" id="status">השעון לא פועל</p>
+      <div class="timer-actions">
+        <button class="button button-primary" id="start" type="button">התחלת עבודה</button>
+        <button class="button button-secondary" id="stop" type="button" disabled>סיום עבודה</button>
+      </div>
+    </section>
+
+    <section class="stats-grid">
+      <article class="stat-card">
+        <p>שעות היום</p>
+        <strong id="today">00:00</strong>
+      </article>
+      <article class="stat-card">
+        <p>משמרות היום</p>
+        <strong id="count">0</strong>
+      </article>
+    </section>
+
+    <section class="history-card">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">הפעילות שלך</p>
+          <h2>רישומים אחרונים</h2>
+        </div>
+      </div>
+      <ul id="entries" class="entries-list">
+        <li class="empty-state">עדיין אין רישומים</li>
+      </ul>
+    </section>
+  </main>
+
+  <nav class="bottom-nav" aria-label="ניווט ראשי">
+    <a class="nav-item active" href="#home" aria-current="page"><span>⌂</span>ראשי</a>
+    <a class="nav-item" href="#calendar"><span>▦</span>לוח שנה</a>
+    <a class="nav-item" href="#reports"><span>▤</span>דוחות</a>
+    <a class="nav-item" href="#settings"><span>⚙</span>הגדרות</a>
+  </nav>
+
+  <script src="./app.js"></script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(error => {
+          console.error("Service worker registration failed:", error);
+        });
+      });
+    }
+  </script>
+</body>
+</html>
