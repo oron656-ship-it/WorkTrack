@@ -1,4 +1,3 @@
-// שעות רגילות למשמרת (9 שעות קבועות)
 const REGULAR_HOURS = { "בוקר": 9, "צהריים": 9, "לילה": 9, "חופשה": 0 };
 const SHIFT_ORDER = ["בוקר", "צהריים", "לילה", "חופשה"];
 const RING_LENGTH = 2 * Math.PI * 88;
@@ -71,8 +70,8 @@ function todayEntries() {
   return entries.filter(entry => dayKey(entry.start) === key);
 }
 
-function ask(question, onYes, onNo) {
-  pending = { onYes, onNo };
+function ask(question, onYes) {
+  pending = onYes;
   el.punchQuestion.textContent = question;
   el.dialog.hidden = false;
 }
@@ -81,43 +80,34 @@ function answer(isYes) {
   el.dialog.hidden = true;
   const action = pending;
   pending = null;
-  if (action) {
-    if (isYes) action.onYes();
-    else action.onNo();
-  }
+  if (isYes && action) action();
   render();
 }
 
 el.punchYes.addEventListener("click", () => answer(true));
 el.punchNo.addEventListener("click", () => answer(false));
 
-const now = Date.now();
-active = { start: now, physicalAt: now };
+el.btnIn.addEventListener("click", () => {
+  ask("האם החתמת את הכרטיס?", () => {
+    const now = Date.now();
+    active = { start: now, physicalAt: now };
+    save("wt_active", active);
+  });
+});
 
 el.btnOut.addEventListener("click", () => {
   if (!active) return;
-  ask(
-    "האם החתמת את הכרטיס ביציאה?",
-    () => {
-      entries.unshift({
-        start: active.start,
-        end: Date.now(),
-        shift: shiftFor(dayKey(active.start)),
-        physicalAt: active.physicalAt || null
-      });
-      save("wt_entries", entries);
-      active = null;
-      localStorage.removeItem("wt_active");
-    },
-    () => {}
-  );
-});
-      save("wt_entries", entries);
-      active = null;
-      localStorage.removeItem("wt_active");
-    },
-    () => {}
-  );
+  ask("האם החתמת את הכרטיס ביציאה?", () => {
+    entries.unshift({
+      start: active.start,
+      end: Date.now(),
+      shift: shiftFor(dayKey(active.start)),
+      physicalAt: active.physicalAt || null
+    });
+    save("wt_entries", entries);
+    active = null;
+    localStorage.removeItem("wt_active");
+  });
 });
 
 el.btnPunch.addEventListener("click", () => {
