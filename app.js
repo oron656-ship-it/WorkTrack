@@ -84,14 +84,16 @@ function ask(question, onYes, onNo) {
   el.punchQuestion.textContent = question;
   el.dialog.hidden = false;
 }
-
 el.punchYes.addEventListener("click", () => {
   el.dialog.hidden = true;
   const action = pending;
   pending = null;
   if (action) action.onYes();
+  localStorage.setItem("wt_debug", JSON.stringify({ active, action: Boolean(action) }));
   render();
+  el.status.textContent += " | דיבאג: " + JSON.stringify({ active, action: Boolean(action) });
 });
+
 
 el.punchNo.addEventListener("click", () => {
   el.dialog.hidden = true;
