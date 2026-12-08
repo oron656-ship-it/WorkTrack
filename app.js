@@ -1,3 +1,6 @@
+window.addEventListener("error", e => {
+  alert("שגיאה: " + e.message + " (שורה " + e.lineno + ")");
+});
 // שעות רגילות למשמרת (9 שעות קבועות)
 const REGULAR_HOURS = { "בוקר": 9, "צהריים": 9, "לילה": 9, "חופשה": 0 };
 const SHIFT_ORDER = ["בוקר", "צהריים", "לילה", "חופשה"];
