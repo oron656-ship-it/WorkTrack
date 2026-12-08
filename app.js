@@ -91,16 +91,8 @@ function answer(isYes) {
 el.punchYes.addEventListener("click", () => answer(true));
 el.punchNo.addEventListener("click", () => answer(false));
 
-el.btnIn.addEventListener("click", () => {
-  ask(
-    "האם החתמת את הכרטיס?",
-    () => {
-      active = { start: Date.now() };
-      save("wt_active", active);
-    },
-    () => {}
-  );
-});
+const now = Date.now();
+active = { start: now, physicalAt: now };
 
 el.btnOut.addEventListener("click", () => {
   if (!active) return;
@@ -113,6 +105,13 @@ el.btnOut.addEventListener("click", () => {
         shift: shiftFor(dayKey(active.start)),
         physicalAt: active.physicalAt || null
       });
+      save("wt_entries", entries);
+      active = null;
+      localStorage.removeItem("wt_active");
+    },
+    () => {}
+  );
+});
       save("wt_entries", entries);
       active = null;
       localStorage.removeItem("wt_active");
