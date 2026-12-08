@@ -12,7 +12,11 @@
   <link rel="apple-touch-icon" href="./icon-180.png">
   <link rel="stylesheet" href="./styles.css">
   <title>WorkTrack</title>
-</head>
+</head> <script>
+  window.addEventListener("error", e => {
+    alert("שגיאה: " + e.message + " (שורה " + e.lineno + ")");
+  });
+</script>
 <body>
   <main class="app">
 
