@@ -1,96 +1,116 @@
+// שעות רגילות למשמרת (9 שעות קבועות)
+const REGULAR_HOURS = { "בוקר": 9, "צהריים": 9, "לילה": 9, "חופשה": 0 };
+const SHIFT_ORDER = ["בוקר", "צהריים", "לילה", "חופשה"];
 
-const timer = document.getElementById("timer");
-const statusText = document.getElementById("status");
-const startButton = document.getElementById("start");
-const stopButton = document.getElementById("stop");
-const todayText = document.getElementById("today");
-const countText = document.getElementById("count");
-const entriesList = document.getElementById("entries");
+// היקף העיגול של הטבעת (2 × π × רדיוס 88)
+const RING_LENGTH = 2 * Math.PI * 88;
 
-let startTime = Number(localStorage.getItem("workStart")) || 0;
-let entries = JSON.parse(localStorage.getItem("workEntries") || "[]");
+const $ = id => document.getElementById(id);
+const el = {
+  timer: $("timer"),
+  status: $("status"),
+  ringLabel: $("ring-label"),
+  ringProgress: $("ring-progress"),
+  todayDate: $("today-date"),
+  todayTotal: $("today-total"),
+  shiftType: $("shift-type"),
+  btnIn: $("btn-in"),
+  btnOut: $("btn-out"),
+  btnPunch: $("btn-punch"),
+  btnManual: $("btn-manual"),
+  todayEntries: $("today-entries"),
+  dialog: $("punch-dialog"),
+  punchQuestion: $("punch-question"),
+  punchYes: $("punch-yes"),
+  punchNo: $("punch-no")
+};
 
-function formatTime(milliseconds) {
-  const seconds = Math.floor(milliseconds / 1000);
-  const hours = Math.floor(seconds / 3600);
-  const minutes = Math.floor((seconds % 3600) / 60);
-  const remaining = seconds % 60;
-
-  return [hours, minutes, remaining]
-    .map(value => String(value).padStart(2, "0"))
-    .join(":");
+function load(key, fallback) {
+  try {
+    const value = localStorage.getItem(key);
+    return value ? JSON.parse(value) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+function save(key, value) {
+  localStorage.setItem(key, JSON.stringify(value));
 }
 
-function updateScreen() {
-  const running = startTime > 0;
+// רישומים: [{ start, end, shift, physicalAt }]
+// active: { start, physicalAt? } כשהספירה רצה, אחרת null
+// shifts: { "2026-12-8": "בוקר" } משמרת ליום מסוים
+let entries = load("wt_entries", []);
+let active = load("wt_active", null);
+let shifts = load("wt_shifts", {});
 
-  startButton.disabled = running;
-  stopButton.disabled = !running;
+let pending = null;
 
-  statusText.textContent = running
-    ? "העבודה נספרת כעת"
-    : "השעון לא פועל";
-
-  timer.textContent = running
-    ? formatTime(Date.now() - startTime)
-    : "00:00:00";
-
-  const today = new Date().toDateString();
-  const todaysEntries = entries.filter(entry =>
-    new Date(entry.start).toDateString() === today
-  );
-
-  const total = todaysEntries.reduce(
-    (sum, entry) => sum + entry.duration,
-    0
-  );
-
-  todayText.textContent = formatTime(total).slice(0, 5);
-  countText.textContent = todaysEntries.length;
-
-  entriesList.innerHTML = "";
-
-  if (entries.length === 0) {
-    entriesList.innerHTML = "<li>עדיין אין רישומים</li>";
-    return;
-  }
-
-  entries.slice(0, 10).forEach(entry => {
-    const item = document.createElement("li");
-    item.textContent =
-      new Date(entry.start).toLocaleString("he-IL") +
-      " · " + formatTime(entry.duration);
-
-    entriesList.appendChild(item);
-  });
+function dayKey(ms) {
+  const d = new Date(ms);
+  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+}
+function todayKey() {
+  return dayKey(Date.now());
+}
+function shiftFor(key) {
+  return shifts[key] || "בוקר";
+}
+function regularMs(shift) {
+  return REGULAR_HOURS[shift] * 60 * 60 * 1000;
 }
 
-startButton.addEventListener("click", () => {
-  startTime = Date.now();
-  localStorage.setItem("workStart", startTime);
-  updateScreen();
+function formatHMS(ms) {
+  const totalSeconds = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(totalSeconds / 3600);
+  const m = Math.floor((totalSeconds % 3600) / 60);
+  const s = totalSeconds % 60;
+  return [h, m, s].map(v => String(v).padStart(2, "0")).join(":");
+}
+function formatHM(ms) {
+  return formatHMS(ms).slice(0, 5);
+}
+function clockTime(ms) {
+  return new Date(ms).toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" });
+}
+
+function todayEntries() {
+  const key = todayKey();
+  return entries.filter(entry => dayKey(entry.start) === key);
+}
+
+function ask(question, onYes, onNo) {
+  pending = { onYes, onNo };
+  el.punchQuestion.textContent = question;
+  el.dialog.hidden = false;
+}
+
+el.punchYes.addEventListener("click", () => {
+  el.dialog.hidden = true;
+  const action = pending;
+  pending = null;
+  if (action) action.onYes();
+  render();
 });
 
-stopButton.addEventListener("click", () => {
-  if (!startTime) return;
-
-  entries.unshift({
-    start: startTime,
-    duration: Date.now() - startTime
-  });
-
-  localStorage.setItem("workEntries", JSON.stringify(entries));
-  localStorage.removeItem("workStart");
-
-  startTime = 0;
-  updateScreen();
+el.punchNo.addEventListener("click", () => {
+  el.dialog.hidden = true;
+  const action = pending;
+  pending = null;
+  if (action) action.onNo();
+  render();
 });
 
-updateScreen();
+// כניסה: הספירה מתחילה רק אחרי אישור החתמה
+el.btnIn.addEventListener("click", () => {
+  ask(
+    "האם החתמת את הכרטיס?",
+    () => {
+      active = { start: Date.now() };
+      save("wt_active", active);
+    },
+    () => {}
+  );
+});
 
-setInterval(() => {
-  if (startTime) {
-    timer.textContent = formatTime(Date.now() - startTime);
-  }
-}, 1000);
-
+// יציאה: הספירה נ
